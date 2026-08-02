@@ -43,3 +43,13 @@ This will output the Action/Type accuracy percentages and print a detailed misma
 - **Rate Limits:** The free tier of the Gemini API enforces strict rate limits (e.g., 15 requests per minute). The pipeline automatically handles `429 Quota Exceeded` errors with a 15-second exponential backoff sleep.
 - **Resume-Capable Logic:** If the script crashes or is interrupted mid-execution, re-running `main.py` will read the existing `dataset/output.csv` and intelligently skip already-processed messages to save time and API quota. It will specifically re-process rows that previously failed with "Rate limit" or "Fallback" errors.
 - **Strict Familiarity Bias:** The LLM's prompt explicitly instructs it not to over-index on sender familiarity for the `notify` action. While this prevents annoying ping alerts for casual messages, it may occasionally aggressively route low-urgency transactional messages to `digest`.
+
+## Advanced Edge Cases & Future Scalability
+
+To handle production-level traffic and extreme edge cases, the following upgrades are planned:
+1. **Asynchronous Processing:** Refactoring to use syncio to process messages concurrently, significantly boosting throughput while respecting rate limits.
+2. **Schema Enforcement:** Migrating from Regex-based JSON parsing to Gemini API esponse_schema to guarantee 100% strictly formatted structured outputs.
+3. **Heuristic Fallback Router:** Implementing a local Regex scanner to force 
+otify on emergency keywords if the Gemini API goes offline during an emergency.
+4. **Token Truncation:** Truncating excessively long inputs (e.g., massive copy-pasted documents) to 2000 characters to prevent context window overflow.
+5. **Data Validation:** Adding rigorous schema validation before context assembly to drop corrupted rows missing primary keys (e.g., missing user_ids).
