@@ -1,130 +1,45 @@
-# HackerRank Orchestrate
+# Orchestration Notification Router
 
-Starter repository for the **HackerRank Orchestrate** 24-hour hackathon.
+## Project Overview
+This project is an intelligent notification routing system that evaluates incoming user messages and historical context to accurately determine whether a message should trigger a push notification (`notify`), be silently delivered (`digest`), or be hidden entirely (`mute`). It uses Google's Gemini LLM along with rule-based hard filters and context assembly to minimize unnecessary interruptions.
 
-## Message Notification Router
+## Architecture Summary
+The system operates on a robust 5-step pipeline:
+1. **Profile Building:** Aggregates data from user preferences, groups, businesses, and message histories into centralized user profiles.
+2. **Context Assembly:** Gathers historical evidence for the specific sender and resolves multimodal media (images/audio) via Gemini's vision and transcription capabilities.
+3. **Hard Filters:** Applies rule-based heuristics (e.g., keyword flags, high business report thresholds) to catch obvious spam and append contextual flags without wasting LLM quota.
+4. **LLM Reasoning:** Feeds the assembled context, flags, and historical evidence into `gemini-3.5-flash-lite` with strict routing instructions and decision rules.
+5. **Post-Processing:** Validates the LLM output against strict enumerations for action and message type, applying safe fallbacks (`digest`/`unknown`) for invalid responses.
 
-Build an AI-powered system for WhatsApp that decides which messages deserve immediate attention, which should wait, and which should be muted.
+## Setup Instructions
+1. Ensure you have Python installed.
+2. Install the required dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Get a Google Gemini API Key:
+   - Visit [Google AI Studio](https://aistudio.google.com/)
+   - Sign in and click "Get API Key" to generate your `AQ.` standard Auth key.
+4. Create a `.env` file in the root directory and add your key:
+   ```env
+   GEMINI_API_KEY=your_api_key_here
+   ```
 
-The system must reason over multimodal messages, including text messages, image posters/screenshots, and voice notes.
-
-WhatsApp is noisy. A user can receive family chats, society notices, school updates, co-worker messages, business account promotions, image posters, voice notes, and scams in the same message stream. Treating every message the same creates two bad outcomes: important messages get missed, and unwanted or risky messages interrupt the user.
-
-Read [`problem_statement.md`](./problem_statement.md) for the full task spec, input/output schema, allowed values, and submission format.
-
----
-
-## Repository Layout
-
-```text
-.
-├── AGENTS.md                         # Rules for AI coding tools + transcript logging
-├── problem_statement.md              # Full challenge statement
-├── README.md                         # You are here
-└── dataset/
-    ├── messages.csv                  # Messages to route
-    ├── output.csv                    # Blank submission template
-    ├── sample_messages.csv           # Solved examples
-    ├── users.csv                     # User notification behavior
-    ├── groups.csv                    # Group metadata
-    ├── group_members.csv             # User-group relationships
-    ├── business_accounts.csv         # Business sender metadata
-    ├── user_business_history.csv     # User-business history
-    ├── message_history.csv           # Historical messages
-    ├── message_events.csv            # User reactions to historical messages
-    ├── images.csv                    # Image IDs and media file paths
-    ├── voice_notes.csv               # Voice note IDs and media file paths
-    ├── daily_notification_summary.csv
-    └── media/
-        ├── images/
-        └── audio/
+## How to Run
+To process the full unlabelled dataset (`messages.csv`) and generate predictions:
+```bash
+python code\main.py
 ```
+This will generate and save the predictions to `dataset/output.csv`.
 
----
+## How to Evaluate
+To test the pipeline against the labelled ground-truth dataset (`sample_messages.csv`) and view accuracy metrics:
+```bash
+python eval\evaluate.py
+```
+This will output the Action/Type accuracy percentages and print a detailed mismatch report for analysis.
 
-## What You Need to Build
-
-For every row in `dataset/messages.csv`, produce one row in `output.csv` with:
-
-| Column | Meaning |
-|---|---|
-| `message_id` | Incoming message ID |
-| `action` | One of `notify`, `digest`, or `mute` |
-| `message_type` | Best-fit message category |
-| `reason` | Short human-readable explanation |
-| `confidence` | Number from `0` to `1` |
-| `evidence_message_ids` | Historical message IDs used as evidence; write `none` if there is no useful evidence |
-
-Your system should make personalized decisions using the provided message, user, group, business, media, and historical interaction data.
-For image and voice-note messages, `images.csv` and `voice_notes.csv` only provide file paths; your system should inspect the media files themselves.
-
----
-
-## Suggested Workflow
-
-1. Inspect `dataset/sample_messages.csv` to understand the expected output format.
-2. Load `dataset/messages.csv` and all relevant context files.
-3. Build your routing system using any approach: LLMs, retrieval, rules, classifiers, agents, or hybrids.
-4. Write predictions to `output.csv`.
-5. Evaluate your approach on the solved sample rows before submitting.
-
-You may use any language or runtime. Python, JavaScript, and TypeScript are all reasonable choices.
-
----
-
-## Requirements
-
-Your solution must:
-
-- be runnable from the terminal
-- read the provided files from `dataset/`
-- produce a valid `output.csv`
-- include one prediction for every `message_id` in `dataset/messages.csv`
-- not use organizer-only files or hardcoded labels
-
-If you use API keys or secrets, read them from environment variables. Never hardcode secrets in the repo.
-
----
-
-## Evaluation
-
-Your `output.csv` will be compared against hidden ground-truth labels.
-
-The scoring will consider:
-
-- correctness of `action`
-- correctness of `message_type`
-- usefulness and consistency of `reason`
-- whether `evidence_message_ids` point to relevant historical messages
-- reasonable confidence calibration
-
-Strong systems will combine retrieval, structured metadata, behavioral history, safety checks, OCR/ASR handling, and contextual reasoning.
-
----
-
-## Chat Transcript Logging
-
-This repo includes an [`AGENTS.md`](./AGENTS.md) file for AI coding tools. It asks compatible tools to append conversation summaries to:
-
-| Platform | Path |
-|---|---|
-| macOS / Linux | `$HOME/hackerrank_orchestrate_august26/log.txt` |
-| Windows | `%USERPROFILE%\hackerrank_orchestrate_august26\log.txt` |
-
-Upload this log as your chat transcript at submission time. Do not paste secrets into the chat.
-
----
-
-## Submission
-
-Submit the following files as instructed by HackerRank:
-
-1. **Code zip**: full runnable solution, prompts/configs, README, and any evaluation files.
-2. **Predictions CSV**: final `output.csv` for all rows in `dataset/messages.csv`.
-3. **Chat transcript**: the `log.txt` described above.
-
-Before submitting, confirm:
-
-- `output.csv` has one row per row in `dataset/messages.csv`.
-- `output.csv` has the exact required columns in the exact required order.
-- Your runnable code and setup instructions are included in `code.zip`.
+## Known Limitations
+- **Rate Limits:** The free tier of the Gemini API enforces strict rate limits (e.g., 15 requests per minute). The pipeline automatically handles `429 Quota Exceeded` errors with a 15-second exponential backoff sleep.
+- **Resume-Capable Logic:** If the script crashes or is interrupted mid-execution, re-running `main.py` will read the existing `dataset/output.csv` and intelligently skip already-processed messages to save time and API quota. It will specifically re-process rows that previously failed with "Rate limit" or "Fallback" errors.
+- **Strict Familiarity Bias:** The LLM's prompt explicitly instructs it not to over-index on sender familiarity for the `notify` action. While this prevents annoying ping alerts for casual messages, it may occasionally aggressively route low-urgency transactional messages to `digest`.
