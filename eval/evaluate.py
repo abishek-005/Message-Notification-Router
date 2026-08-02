@@ -10,7 +10,8 @@ def evaluate():
     sample_messages = main.load_csv("sample_messages.csv")
     
     # Load all datasets required for context assembly
-    profiles, message_history, business_accounts, user_business, images_db, voice_db = main.load_datasets()
+    profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db = main.load_datasets()
+    media_cache = {}
     
     total = 0
     action_correct = 0
@@ -32,8 +33,8 @@ def evaluate():
         
         # 2. Run the core pipeline
         final_row, context = main.process_single_message(
-            input_msg, profiles, message_history, business_accounts, 
-            user_business, images_db, voice_db
+            input_msg, profiles, message_history, history_index, business_accounts, 
+            user_business, images_db, voice_db, media_cache
         )
         
         # 3. Compare with ground truth

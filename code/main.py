@@ -109,15 +109,17 @@ def build_user_profiles():
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-def resolve_media(media_type, media_id, images_db, voice_db):
+def resolve_media(media_type, media_id, images_db, voice_db, media_cache):
     """
     Step 1: Media Resolution
-    Calls Gemini API to resolve image OCR or voice transcription.
+    Uses Gemini API to extract text/context from images and audio.
     """
-    if not media_id:
+    if not media_id or not media_type:
         return ""
         
-    media_path = ""
+    if media_id in media_cache:
+        return media_cache[media_id]
+        
     prompt = ""
     
     if media_type == "image":
@@ -152,6 +154,7 @@ def resolve_media(media_type, media_id, images_db, voice_db):
                 contents=[sample_file, prompt]
             )
             
+            media_cache[media_id] = response.text
             return response.text
         except Exception as e:
             if "429" in str(e) or "quota" in str(e).lower():
@@ -159,10 +162,13 @@ def resolve_media(media_type, media_id, images_db, voice_db):
                 time.sleep(15)
             else:
                 print(f"Gemini API Error resolving media {media_id}: {e}")
-                return f"[ERROR: Failed to resolve media due to API error]"
-    return f"[ERROR: Rate limit exceeded after retries]"
+                media_cache[media_id] = f"[ERROR: Failed to resolve media due to API error]"
+                return media_cache[media_id]
+    
+    media_cache[media_id] = f"[ERROR: Rate limit exceeded after retries]"
+    return media_cache[media_id]
 
-def assemble_context(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db):
+def assemble_context(msg, profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db, media_cache):
     """
     Step 2: Context Assembly
     Gathers all relevant context for a specific message.
@@ -171,7 +177,7 @@ def assemble_context(msg, profiles, message_history, business_accounts, user_bus
     profile = profiles.get(uid, {})
     
     # Resolve media text
-    media_text = resolve_media(msg["media_type"], msg["media_id"], images_db, voice_db)
+    media_text = resolve_media(msg["media_type"], msg["media_id"], images_db, voice_db, media_cache)
     full_text = msg["message_text"]
     if media_text:
         full_text = full_text + "\n" + media_text if full_text else media_text
@@ -181,15 +187,12 @@ def assemble_context(msg, profiles, message_history, business_accounts, user_bus
     evidence_ids = []
     sender = msg["sender_user_id"] or msg["group_id"] or msg["business_id"]
     if sender:
-        # Scan history for this user + this sender
-        # In a real app, we'd use semantic search or indexed lookups
-        for mh in message_history:
-            if mh["user_id"] == uid:
-                mh_sender = mh["sender_user_id"] or mh["group_id"] or mh["business_id"]
-                if mh_sender == sender:
-                    evidence_ids.append(mh["message_id"])
-                    if len(evidence_ids) >= 3:
-                        break
+        # Use O(1) hashmap lookup
+        past_msgs = history_index.get((uid, sender), [])
+        for mh in past_msgs:
+            evidence_ids.append(mh["message_id"])
+            if len(evidence_ids) >= 3:
+                break
                         
     business_context = None
     if msg["conversation_type"] == "business" and msg["business_id"]:
@@ -342,7 +345,9 @@ The following past messages from this sender were found in the user's history:
 {evidence_block}
 
 [INCOMING MESSAGE]
+<user_message>
 {context['full_text']}
+</user_message>
 
 Based on the above, determine the action for this message.
 Allowed actions: notify (push alert), digest (silent delivery), mute (hide/spam).
@@ -367,10 +372,17 @@ def call_llm(context, message_history):
     import re
     
     def parse_llm_json(text):
-        match = re.search(r'```(?:json)?\s*(\{.*\})\s*```', text, re.DOTALL)
-        if match:
-            text = match.group(1)
-        return json.loads(text)
+        text = text.strip()
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            match = re.search(r'```(?:json)?\s*(\{.*\})\s*```', text, re.DOTALL)
+            if match:
+                try:
+                    return json.loads(match.group(1))
+                except json.JSONDecodeError:
+                    pass
+        return {}
 
     prompt = generate_llm_prompt(context, message_history)
     
@@ -418,9 +430,9 @@ def call_llm(context, message_history):
         "evidence_message_ids": "none"
     }
 
-def process_single_message(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db):
+def process_single_message(msg, profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db, media_cache):
     # Step 1 & 2: Resolve media and assemble context
-    context = assemble_context(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db)
+    context = assemble_context(msg, profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db, media_cache)
     
     # Step 3: Apply Rule-Based Hard Filters
     hard_filters = apply_hard_filters(context)
@@ -468,6 +480,13 @@ def load_datasets():
     profiles = build_user_profiles()
     message_history = load_csv("message_history.csv")
     
+    # Pre-index message history for O(1) lookups
+    history_index = defaultdict(list)
+    for mh in message_history:
+        mh_sender = mh["sender_user_id"] or mh["group_id"] or mh["business_id"]
+        if mh_sender:
+            history_index[(mh["user_id"], mh_sender)].append(mh)
+    
     images_raw = load_csv("images.csv")
     images_db = {img["image_id"]: img["file_path"] for img in images_raw}
     
@@ -478,11 +497,12 @@ def load_datasets():
     user_business_raw = load_csv("user_business_history.csv")
     user_business = {(ub["user_id"], ub["business_id"]): ub for ub in user_business_raw}
     
-    return profiles, message_history, business_accounts, user_business, images_db, voice_db
+    return profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db
 
 def process_messages():
-    profiles, message_history, business_accounts, user_business, images_db, voice_db = load_datasets()
+    profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db = load_datasets()
     messages = load_csv("messages.csv")
+    media_cache = {}
     
     output_path = os.path.join(DATASET_DIR, "output.csv")
     existing_outputs = {}
@@ -515,7 +535,7 @@ def process_messages():
             output_rows.append(existing_outputs[msg_id])
             continue
             
-        final_row, context = process_single_message(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db)
+        final_row, context = process_single_message(msg, profiles, message_history, history_index, business_accounts, user_business, images_db, voice_db, media_cache)
         output_rows.append(final_row)
         
         if idx == 0 or (msg["media_id"] and getattr(process_messages, "printed_media", False) == False):
