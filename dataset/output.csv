@@ -1,111 +1,111 @@
 message_id,action,message_type,reason,confidence,evidence_message_ids
-msg_023,,,,,
-msg_091,,,,,
-msg_090,,,,,
-msg_048,,,,,
-msg_040,,,,,
-msg_075,,,,,
-msg_005,,,,,
-msg_104,,,,,
-msg_069,,,,,
-msg_107,,,,,
-msg_070,,,,,
-msg_003,,,,,
-msg_099,,,,,
-msg_008,,,,,
-msg_092,,,,,
-msg_060,,,,,
-msg_004,,,,,
-msg_030,,,,,
-msg_045,,,,,
-msg_052,,,,,
-msg_009,,,,,
-msg_071,,,,,
-msg_016,,,,,
-msg_065,,,,,
-msg_038,,,,,
-msg_086,,,,,
-msg_014,,,,,
-msg_094,,,,,
-msg_029,,,,,
-msg_105,,,,,
-msg_002,,,,,
-msg_010,,,,,
-msg_078,,,,,
-msg_013,,,,,
-msg_018,,,,,
-msg_044,,,,,
-msg_032,,,,,
-msg_106,,,,,
-msg_006,,,,,
-msg_109,,,,,
-msg_108,,,,,
-msg_019,,,,,
-msg_088,,,,,
-msg_056,,,,,
-msg_027,,,,,
-msg_050,,,,,
-msg_083,,,,,
-msg_063,,,,,
-msg_033,,,,,
-msg_061,,,,,
-msg_020,,,,,
-msg_017,,,,,
-msg_058,,,,,
-msg_026,,,,,
-msg_047,,,,,
-msg_046,,,,,
-msg_042,,,,,
-msg_079,,,,,
-msg_098,,,,,
-msg_037,,,,,
-msg_007,,,,,
-msg_085,,,,,
-msg_001,,,,,
-msg_021,,,,,
-msg_028,,,,,
-msg_012,,,,,
-msg_064,,,,,
-msg_103,,,,,
-msg_031,,,,,
-msg_057,,,,,
-msg_087,,,,,
-msg_067,,,,,
-msg_039,,,,,
-msg_082,,,,,
-msg_066,,,,,
-msg_049,,,,,
-msg_015,,,,,
-msg_051,,,,,
-msg_097,,,,,
-msg_089,,,,,
-msg_053,,,,,
-msg_059,,,,,
-msg_024,,,,,
-msg_072,,,,,
-msg_036,,,,,
-msg_076,,,,,
-msg_055,,,,,
-msg_102,,,,,
-msg_080,,,,,
-msg_093,,,,,
-msg_034,,,,,
-msg_035,,,,,
-msg_101,,,,,
-msg_041,,,,,
-msg_011,,,,,
-msg_110,,,,,
-msg_095,,,,,
-msg_074,,,,,
-msg_073,,,,,
-msg_054,,,,,
-msg_068,,,,,
-msg_100,,,,,
-msg_062,,,,,
-msg_096,,,,,
-msg_043,,,,,
-msg_077,,,,,
-msg_081,,,,,
-msg_025,,,,,
-msg_084,,,,,
-msg_022,,,,,
+msg_023,notify,payment,"The incoming message is a legitimate account or card payment update from a verified banking business, matching historical payment notices from the user's history.",0.95,message_0243;message_0101
+msg_091,mute,scam,"The incoming message attempts to steal a 2-factor login code, matching previous phishing and scam patterns found in the sender's history.",0.99,message_0238;message_0381
+msg_090,notify,personal,"The incoming message is a direct personal inquiry regarding a package mix-up and is received outside of quiet hours, warranting a direct notification.",0.9,none
+msg_048,mute,scam,"The incoming message instructs immediate scanning of a QR code for a penalty under threat of access card blocking, mirroring past scam patterns flagged in community history.",0.95,message_0151;message_0152
+msg_040,mute,spam,"The incoming message is a chain letter asking to forward for blessings, matching the sender's history of sending chain messages and chain blessings.",0.98,message_0136;message_0135
+msg_075,mute,spam,Business reported 9 times recently.,0.92,message_0206;message_0205
+msg_005,notify,personal,"The incoming message requires a timely response regarding the pickup of a held item, matching previous interactions about buying secondhand clothing from this sender.",0.95,message_0049;message_0231
+msg_104,notify,personal,"The incoming message is from a known sender coordinating a specific pickup time for an item (denim jacket) previously discussed, requiring timely attention.",0.95,message_0050
+msg_069,mute,spam,"The incoming message is a chain-letter style forward asking to share across all groups, matching historical patterns of low-value forwarded chain messages from this sender.",0.98,message_0080;message_0177;message_0194
+msg_107,mute,scam,"The incoming message requests an OTP and card verification, which matches the suspicious phishing pattern seen in past messages like message_0213.",0.95,message_0213
+msg_070,mute,scam,"The incoming message attempts phishing by claiming an OTP leak and demanding verification via an external link, matching previous scam patterns.",0.99,message_0213
+msg_003,digest,business_update,"The message is a standard order status update from a verified business, matching historical notification patterns for order shipments.",0.95,message_0400;message_0031
+msg_099,notify,personal,"The sender has a history of sharing work review notes and release updates with the user, and the user frequently opens and replies to messages, indicating this is a relevant professional communication.",0.9,message_0118;message_0227
+msg_008,digest,promotion,"The incoming message is a promotional review request from a business received during quiet hours, matching historical behavior of automated review reminders which are best delivered silently.",0.95,message_0296;message_0071;message_0072
+msg_092,mute,spam,Business reported 6 times recently.,0.92,none
+msg_060,notify,urgent,"The incoming message is a time-sensitive deadline reminder from Faculty Advising about internship approval forms closing today at 5 PM, matching historical urgent academic alerts from the same sender.",0.95,message_0404;message_0284
+msg_004,mute,spam,Business reported 6 times recently.,0.92,message_0064;message_0245;message_0063
+msg_030,digest,promotion,"The incoming message is a peer-to-peer sale listing, similar to past messages from the sender regarding clothing items. Since it is a group conversation with multiple forwards and the user has a low reply rate, a silent digest delivery is appropriate.",0.85,message_0232;message_0050;message_0335
+msg_045,notify,urgent,The incoming message requires immediate attention regarding a delivery at the gate with a short time window.,0.95,none
+msg_052,mute,spam,Business reported 61 times recently.,0.92,message_0159;message_0207;message_0208
+msg_009,digest,personal,"The sender is proposing a casual cricket highlights thread for the evening, matching past historical behavior for social group chats. Since it is a group message and non-urgent, it should go to digest.",0.85,message_0073;message_0074
+msg_071,notify,personal,"The sender is discussing meeting tomorrow for a doctor visit or dinner, which requires follow-up, and historical context shows a personal and familiar relationship with this sender.",0.85,message_0197;message_0198
+msg_016,mute,scam,"The incoming message is a phishing attempt involving an account block threat and a suspicious URL, matching previous scam patterns.",0.99,message_0201
+msg_065,mute,spam,Business reported 6 times recently.,0.92,message_0185;message_0186;message_0261
+msg_038,mute,spam,"The incoming message is a chain letter/spam demanding multiple forwards for good luck, matching historical patterns of forwarded chain messages from this sender.",0.99,message_0131;message_0132
+msg_086,notify,event,"The incoming message is a verified business update regarding an upcoming travel itinerary change (airport pickup time), which is time-sensitive and aligns with historical pickup confirmation messages from this sender.",0.95,message_0222
+msg_014,mute,spam,Business reported 6 times recently.,0.92,message_0258;message_0083;message_0018
+msg_094,mute,spam,Business reported 5 times recently.,0.92,none
+msg_029,digest,promotion,"The incoming message is a secondhand clothing sale promotion shared in a group and is heavily forwarded, but the user has prior interactions regarding similar peer-to-peer marketplace items from this sender.",0.85,message_0231;message_0049
+msg_105,mute,scam,"The incoming message is a highly forwarded medical misinformation text instructing the user to stop taking tablets, which matches previous spam/scam patterns from the user's history.",0.98,message_0373;message_0233
+msg_002,notify,urgent,"The sender is asking for a quick call before an important client meeting regarding a refund edge case, matching past urgent production review requests.",0.95,message_0003;message_0060;message_0170
+msg_010,mute,spam,Business reported 8 times recently.,0.92,message_0011;message_0076;message_0075
+msg_078,mute,scam,"The incoming message is a phishing attempt requesting urgent action and sensitive bank details, mirroring previous scam patterns in the user's history.",0.98,message_0211;message_0212
+msg_013,digest,promotion,"The incoming message is a flash sale advertisement for a recliner, which falls under promotion and does not require immediate interruption.",0.95,none
+msg_018,mute,scam,"The incoming message is a classic reward scam with high forward counts, matching the pattern of fraudulent links seen in historical evidence.",0.98,message_0091;message_0092
+msg_044,mute,scam,"The incoming message exhibits clear characteristics of a phishing/scam attempt threatening account restriction and demanding urgent OTP verification, which aligns with historical phishing messages from the sender.",0.99,message_0143
+msg_032,digest,personal,"The incoming message is a non-urgent peer request for review slides from a lab section, mirroring previous collaborative interactions where the sender explicitly notes there is no rush.",0.95,message_0120;message_0374;message_0119
+msg_106,notify,event,The sender is a top contact (u_054 based on historical dance practice messages) providing a time-sensitive venue update for an event happening today.,0.95,message_0376;message_0234
+msg_006,digest,business_update,"The incoming message is a routine administrative reminder about maintenance hours from a sender who previously sent similar logistical notices. It is not urgent enough to interrupt the user, so it should go to the digest.",0.95,message_0029
+msg_109,mute,scam,"The incoming message instructs scanning a QR code for a sudden penalty payment with a strict deadline, closely mirroring a previously identified scam pattern (message_0151) flagged by the community as suspicious.",0.95,message_0151
+msg_108,mute,spam,Business reported 55 times recently.,0.92,message_0094;message_0236;message_0093
+msg_019,mute,spam,Business reported 55 times recently.,0.92,message_0094;message_0236;message_0093
+msg_088,notify,business_update,"The sender has a history of coordinating item pickups and is following up on a pending transaction for a jacket, requiring timely confirmation.",0.9,message_0232;message_0050
+msg_056,notify,urgent,The user was directly mentioned in a time-sensitive group message regarding an urgent doctor appointment change that requires an immediate decision.,0.95,message_0359;message_0168;message_0226
+msg_027,digest,promotion,"The incoming message is a recurring marketing promotion for Ladakh travel packages which matches multiple historical promotional messages from the same sender. Since it is a promotional message with historical precedent, it should be sent to the digest rather than triggering an intrusive notification.",0.95,message_0272;message_0033;message_0007
+msg_050,digest,business_update,"The incoming message is a routine health-related update from Team Care Services, matching historical pattern messages regarding appointments, prescriptions, or pickups which are handled as non-urgent business updates.",0.95,message_0279
+msg_083,notify,personal,"The sender is requesting feedback on a document for tomorrow morning. The message is not urgent as explicitly stated, but it is a direct personal request from a known context during active hours.",0.85,message_0219
+msg_063,mute,scam,"The incoming message exhibits clear patterns of a financial phishing/scam attempt demanding urgent payment via QR code, mirroring previous suspicious behavior from this sender regarding fraudulent KYC and payment requests.",0.98,message_0181;message_0182
+msg_033,notify,greeting,"The incoming message is a personal greeting and check-in from a familiar sender, warranting a notification despite being non-urgent.",0.9,message_0393;message_0372;message_0121
+msg_061,mute,spam,"The incoming message is a chain-letter style forward asking to share a blessing with multiple people, which matches the pattern of past spam messages in the user history.",0.98,message_0080;message_0177;message_0194
+msg_020,mute,scam,"The incoming message contains suspicious characteristics typical of phishing scams, such as a generic urgent tone and an external bit.ly link requesting an account check.",0.99,none
+msg_017,mute,scam,"The incoming message uses aggressive threats about service stoppage to demand immediate payment, which strongly aligns with previous scam patterns identified in the user's history involving suspicious payment links and KYC demands.",0.95,message_0089;message_0090
+msg_058,mute,spam,"The incoming message is a heavily forwarded chain-message offering health secrets, matching the user's historical pattern of health-related spam forwards.",0.98,message_0241;message_0078
+msg_026,mute,spam,Business reported 47 times recently.,0.92,message_0107;message_0108;message_0032
+msg_047,notify,business_update,"The incoming message is a building/facilities management update regarding lift maintenance, similar to past administrative notices from the sender about utility/maintenance issues.",0.95,message_0029;message_0129
+msg_046,mute,scam,"The incoming message is asking for sensitive OTP details under the false urgency of account closure, which matches phishing/scam behavior.",0.99,message_0148;message_0147
+msg_042,notify,urgent,"The incoming message is an urgent security alert regarding imminent towing of cars, similar to past security notices from this sender which required immediate attention.",0.95,message_0058
+msg_079,mute,scam,"The incoming message uses high-pressure tactics demanding sensitive OTP and threatening account blocking, matching the scam profile seen in historical evidence regarding fake KYC and verification.",0.99,message_0213
+msg_098,notify,urgent,"The incoming message explicitly asks for an immediate call regarding an urgent decision about a clinic appointment, matching historical patterns of time-sensitive clinic coordination.",0.95,message_0359;message_0168;message_0226
+msg_037,notify,urgent,"The incoming message is time-sensitive (water tank has arrived, need to collect water immediately before the driver leaves in 10 minutes), requiring the user's immediate attention despite coming from a group chat.",0.95,message_0129;message_0215
+msg_007,digest,event,"The sender is sharing an optional community event update (society potluck) and explicitly states 'No need to respond in this thread', making it suitable for silent digest delivery.",0.95,message_0070;message_0069
+msg_085,mute,spam,Business reported 38 times recently.,0.92,message_0221
+msg_001,notify,urgent,"The incoming message contains a time-sensitive utility alert regarding water supply and a 20-minute deadline, requiring immediate attention similar to past building maintenance notifications from the same sender.",0.95,message_0057;message_0240
+msg_021,notify,payment,"The incoming message is an important payment notice with a strict deadline of 5 PM, sent by a recurring administrative sender (u_043), requiring prompt awareness despite being in a group conversation.",0.92,message_0029
+msg_028,mute,promotion,"The incoming message is a promotional travel advertisement for Ladakh tour packages from a business sender, matching previous marketing messages in the user history that offer travel deals and include unsubscribe instructions.",0.98,message_0034;message_0111;message_0112
+msg_012,mute,spam,"The incoming message is a chain-letter style forward promoting health advice with instructions to share in all family groups, matching the pattern of previous spam/forward messages from history.",0.98,message_0080;message_0177;message_0194
+msg_064,mute,scam,"The incoming message demands immediate card details for a ticket refund under a tight deadline, which strongly matches phishing/scam patterns found in historical evidence involving fake verification links.",0.95,message_0201
+msg_103,notify,personal,"The sender is following up on a pending item (denim jacket) discussed previously, requiring a timely response before 6 PM.",0.95,message_0049
+msg_031,notify,urgent,"The sender has a history of high-priority operational requests regarding releases and reviews, and this incoming message pertains to an impending sync requiring specific preparation and closing action items tonight.",0.95,message_0118;message_0055
+msg_057,notify,urgent,"The message directly mentions the user (@u_010) regarding a failing build that requires immediate attention before updating a client, matching urgent operational patterns seen in history.",0.95,message_0003;message_0060;message_0170
+msg_087,mute,promotion,"The incoming message is an automated promotional sales pitch for real estate, which matches the low-engagement pattern of unsolicited marketing messages in the user's history.",0.95,message_0223
+msg_067,notify,payment,"The incoming message is an administrative notice about payment and maintenance deadlines, aligning with past administrative messages from the sender.",0.95,message_0029
+msg_039,notify,payment,"The user was directly mentioned (@u_006) regarding a time-sensitive payment and field-trip list deadline, making it a high-priority personal and financial notification.",0.95,message_0051
+msg_082,notify,urgent,"The incoming message indicates a critical production failure with payments failing for live users, which matches historical high-priority incident alerts from the same sender.",0.98,message_0218
+msg_066,mute,spam,Business reported 6 times recently.,0.92,message_0187;message_0188
+msg_049,mute,spam,Business reported 8 times recently.,0.92,message_0153;message_0291;message_0154
+msg_015,mute,scam,"The incoming message requests OTP sharing under threat of account lockout, matching the pattern of known phishing/scam messages found in the user's history regarding fake wallet KYC and security alerts.",0.99,message_0199;message_0085
+msg_051,mute,spam,Business reported 5 times recently.,0.92,message_0157;message_0257;message_0104
+msg_097,digest,personal,"The sender explicitly states that nothing is urgent and not to call since the phone is charging, making silent delivery appropriate.",0.95,message_0359;message_0168;message_0226
+msg_089,notify,business_update,"The message contains time-sensitive information regarding a lost item that needs to be picked up by 7 PM today, requiring immediate user awareness.",0.95,none
+msg_053,digest,business_update,"The incoming message is a market research note shared in a group with high forward counts, similar to past informative semiconductor updates from the sender. Since it is not urgent and falls under group research content, silent delivery via digest is appropriate.",0.85,message_0253;message_0161
+msg_059,mute,scam,The incoming message exhibits classic phishing and financial scam characteristics by asking for account details to claim benefits with artificial urgency. The sender's historical pattern also includes suspicious KYC requests.,0.98,message_0213
+msg_024,mute,spam,Business reported 5 times recently.,0.92,message_0157;message_0257;message_0104
+msg_072,mute,scam,"The incoming message uses classic phishing tactics requesting OTP/account verification via a suspicious external link, matching previous scam messages in the history.",0.99,message_0199;message_0085
+msg_036,mute,spam,Business reported 20 times recently.,0.92,message_0127;message_0128;message_0283
+msg_076,mute,spam,Business reported 61 times recently.,0.92,message_0159;message_0207;message_0208
+msg_055,notify,urgent,"The incoming message explicitly states an urgent need for a decision within ten minutes, and historical messages from this sender also indicate time-sensitive logistics.",0.95,message_0166;message_0387
+msg_102,notify,urgent,"The incoming message concerns a live production rollback and queue draining, requiring immediate attention based on historical context about prod reviews and failed payments.",0.95,message_0003;message_0060;message_0170
+msg_080,notify,urgent,"The incoming message is an urgent notice to move a car immediately because the gate is closing for a repair truck, requiring immediate attention despite coming from a group context.",0.95,none
+msg_093,mute,spam,Business reported 9 times recently.,0.92,none
+msg_034,digest,greeting,"The incoming message is a general morning greeting and blessing sent in a group chat with no urgency, aligning with the sender's history of sending low-priority, widely shared chain messages and greetings.",0.85,message_0123
+msg_035,mute,spam,Business reported 5 times recently.,0.92,message_0125;message_0126;message_0281
+msg_101,digest,personal,"The incoming message is personal, sent during quiet hours, and explicitly states no need to reply, matching historical patterns of low-priority check-ins.",0.95,message_0268;message_0370;message_0229
+msg_041,mute,spam,Business reported 7 times recently.,0.92,message_0138;message_0137
+msg_011,mute,spam,"The incoming message is a chain-letter style forward encouraging sharing positivity, matching historical patterns of unsolicited chain messages from this sender.",0.95,message_0123;message_0241;message_0078
+msg_110,mute,scam,"The incoming message is a phishing attempt asking for a login code, matching malicious patterns found in historical messages.",0.99,message_0238;message_0381
+msg_095,mute,scam,"The incoming message involves a suspicious payment link (pay-check-secure.com) asking for wallet PIN confirmation, matching previous phishing and scam patterns found in user history.",0.99,message_0201
+msg_074,mute,scam,The incoming message is a real estate investment solicitation with multiple forwards and strong historical similarities to scam patterns involving token payments and unsecured land offers.,0.95,message_0223
+msg_073,mute,scam,"The incoming message exhibits classic phishing and scam traits (threat of account restriction, urgent verification link, final reminder), strongly resembling previous scam patterns in the user's history.",0.98,message_0201
+msg_054,mute,scam,"The incoming message is a classic loan approval fee scam asking for upfront payment via a link, matching previous scam patterns found in user history.",0.98,message_0163
+msg_068,digest,event,"The sender is discussing casual match plans and mentioning a poll for later, which matches historical patterns of low-urgency group coordination.",0.9,message_0191;message_0192
+msg_100,notify,urgent,"The incoming message indicates a critical production failure (payment worker retries and impending client escalation) requiring immediate attention, matching historical patterns of urgent operational requests from this sender.",0.98,message_0118;message_0055
+msg_062,notify,urgent,"The incoming message contains a missing person alert with contact numbers which is critical and urgent, overriding quiet hours.",0.95,none
+msg_096,notify,urgent,"The message concerns a lost passport found at the reception that needs to be retrieved promptly before 18h, representing time-sensitive and important personal information.",0.95,none
+msg_043,notify,urgent,"The incoming message is a time-sensitive administrative notice regarding water supply collection with a 15-minute deadline. Despite being a forward, its urgency matches past building management alerts from the historical evidence.",0.85,message_0029;message_0129;message_0215
+msg_077,digest,event,"The message is a school circular regarding a field trip containing action items and consent forms. Although it requires attention, it arrived during quiet hours and is routine event-related communication rather than an immediate emergency, matching historical school circular notifications.",0.92,message_0051
+msg_081,notify,urgent,"The message contains time-sensitive logistical information about a school transport pickup change, which matches a high-relevance historical pattern.",0.95,message_0217
+msg_025,digest,business_update,The incoming message is a routine order update from Amazon matching past historical business updates which are typically batched or reviewed silently.,0.95,message_0105;message_0239
+msg_084,mute,spam,"The incoming message is an unsolicited promotional offer for a credit card from a verified business account with suspicious flags and multiple user reports, matching past promotional messaging behavior.",0.95,message_0220
+msg_022,mute,scam,"The incoming message instructs payment via an external link and asks for screenshots in the chat, closely matching historical phishing/scam patterns identified in past messages from this group context.",0.95,message_0099;message_0100

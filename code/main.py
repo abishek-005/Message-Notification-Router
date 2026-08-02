@@ -3,11 +3,18 @@ import json
 import os
 from collections import defaultdict
 from datetime import datetime
+from dotenv import load_dotenv
+
+load_dotenv()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+
 try:
-    import google.generativeai as genai
+    from google import genai
+    from google.genai import types
     GENAI_AVAILABLE = True
 except ImportError:
     GENAI_AVAILABLE = False
+
 DATASET_DIR = os.path.join(os.path.dirname(__file__), "..", "dataset")
 
 def load_csv(filename):
@@ -102,16 +109,25 @@ def build_user_profiles():
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-def resolve_media(media_type, media_id):
+def resolve_media(media_type, media_id, images_db, voice_db):
     """
     Step 1: Media Resolution
-    Given a media_type ('image' or 'voice') and media_id,
-    resolve it to text using an LLM.
+    Calls Gemini API to resolve image OCR or voice transcription.
     """
     if not media_id:
         return ""
         
-    if not GEMINI_API_KEY:
+    media_path = ""
+    prompt = ""
+    
+    if media_type == "image":
+        media_path = images_db.get(media_id)
+        prompt = "Extract all text (OCR) from this image. Summarize any key visual elements like offers or alerts."
+    elif media_type == "voice":
+        media_path = voice_db.get(media_id)
+        prompt = "Provide a full text transcript of this audio file."
+    
+    if not GEMINI_API_KEY or not GENAI_AVAILABLE or not media_path:
         # Mock mode if no key is present during local development
         if media_type == "image":
             return f"[MOCKED OCR EXTRACTED FROM IMAGE {media_id}: SALE 50% OFF CLICK HERE]"
@@ -119,10 +135,34 @@ def resolve_media(media_type, media_id):
             return f"[MOCKED AUDIO TRANSCRIPT FOR {media_id}: Hey, please call me back it's urgent.]"
         return ""
 
-    # Real implementation placeholder (would use google.generativeai)
-    return f"[REAL API CALL NOT YET IMPLEMENTED FOR {media_id}]"
+    # Real implementation using google-genai
+    import time
+    for attempt in range(5):
+        try:
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            
+            full_path = os.path.join(DATASET_DIR, media_path)
+            if not os.path.exists(full_path):
+                return f"[ERROR: Media file {full_path} not found]"
+                
+            print(f"Uploading {full_path} to Gemini...")
+            sample_file = client.files.upload(file=full_path)
+            response = client.models.generate_content(
+                model='gemini-3.5-flash-lite',
+                contents=[sample_file, prompt]
+            )
+            
+            return response.text
+        except Exception as e:
+            if "429" in str(e) or "quota" in str(e).lower():
+                print(f"Rate limited. Sleeping 15s... (Attempt {attempt+1}/5)")
+                time.sleep(15)
+            else:
+                print(f"Gemini API Error resolving media {media_id}: {e}")
+                return f"[ERROR: Failed to resolve media due to API error]"
+    return f"[ERROR: Rate limit exceeded after retries]"
 
-def assemble_context(msg, profiles, message_history, business_accounts, user_business):
+def assemble_context(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db):
     """
     Step 2: Context Assembly
     Gathers all relevant context for a specific message.
@@ -131,7 +171,7 @@ def assemble_context(msg, profiles, message_history, business_accounts, user_bus
     profile = profiles.get(uid, {})
     
     # Resolve media text
-    media_text = resolve_media(msg["media_type"], msg["media_id"])
+    media_text = resolve_media(msg["media_type"], msg["media_id"], images_db, voice_db)
     full_text = msg["message_text"]
     if media_text:
         full_text = full_text + "\n" + media_text if full_text else media_text
@@ -195,7 +235,7 @@ def apply_hard_filters(context):
         reports = int(context["business_context"].get("user_reports_30d") or 0)
         verified = context["business_context"].get("verified") == "1"
         
-        if reports >= 5: # Threshold set to 5 for now
+        if reports >= 15:
             flags.append("high_business_reports")
             override = {
                 "action": "mute",
@@ -203,6 +243,8 @@ def apply_hard_filters(context):
                 "reason": f"Business reported {reports} times recently.",
                 "confidence": 0.92
             }
+        elif reports >= 5:
+            flags.append("moderate_business_reports")
             
         has_suspicious_keywords = any(keyword in msg_text for keyword in ["urgent", "pay", "click", "password", "win", "offer"])
         if has_suspicious_keywords:
@@ -283,6 +325,7 @@ Active Businesses: {', '.join(context['profile'].get('active_businesses', []))}
 [MESSAGE CONTEXT]
 Conversation Type: {context['conversation_type']}
 Forwarded Count: {context['forwarded_count']}
+Within Quiet Hours: {'within_quiet_hours' in context['hard_filters']['flags']}
 Hard Filter Flags: {', '.join(context['hard_filters']['flags']) if context['hard_filters']['flags'] else 'None'}
 """
     if context["business_context"]:
@@ -303,12 +346,16 @@ The following past messages from this sender were found in the user's history:
 
 Based on the above, determine the action for this message.
 Allowed actions: notify (push alert), digest (silent delivery), mute (hide/spam).
-Allowed message_types: personal, group, transactional, promotional, spam.
+Allowed message_types: personal, urgent, event, payment, business_update, promotion, greeting, forward, spam, scam, unknown.
+
+CRITICAL DECISION RULE:
+Do not default to 'notify' just because the sender is familiar or there is prior conversation history. Only choose 'notify' if the message itself contains genuine time-pressure, an explicit deadline, a direct request requiring action soon, or safety/urgency-related content. If the message is casual, informational, or has no real time-sensitivity — even from a familiar sender — prefer 'digest' instead. Familiarity with the sender should influence tone/trust, not by itself justify interrupting the user.
+For example: a familiar sender saying 'thanks, got it' or sharing a casual update is digest-worthy, but a familiar sender saying 'need your answer in 10 minutes' is notify-worthy.
 
 Output valid JSON exactly in this format:
 {{
   "action": "notify|digest|mute",
-  "message_type": "personal|group|...",
+  "message_type": "personal|urgent|...",
   "reason": "Brief explanation",
   "confidence": 0.0-1.0,
   "evidence_message_ids": "message_id_1;message_id_2" # Must be exactly from HISTORICAL EVIDENCE above, or "none".
@@ -317,87 +364,176 @@ Output valid JSON exactly in this format:
     return prompt
 
 def call_llm(context, message_history):
+    import re
+    
+    def parse_llm_json(text):
+        match = re.search(r'```(?:json)?\s*(\{.*\})\s*```', text, re.DOTALL)
+        if match:
+            text = match.group(1)
+        return json.loads(text)
+
     prompt = generate_llm_prompt(context, message_history)
     
     if not GEMINI_API_KEY or not GENAI_AVAILABLE:
-        # Mock LLM Response for local development
-        return {
-            "action": "digest",
-            "message_type": "transactional",
-            "reason": "[MOCKED LLM RESPONSE] Context assembled correctly.",
-            "confidence": 0.85,
-            "evidence_message_ids": ";".join(context["evidence_message_ids"]) if context["evidence_message_ids"] != ["none"] else "none"
-        }
+        # Mock LLM Response for local development, wrapped in markdown
+        mock_response_text = f"""```json
+{{
+  "action": "digest",
+  "message_type": "business_update",
+  "reason": "[MOCKED LLM RESPONSE] Context assembled correctly.",
+  "confidence": 0.85,
+  "evidence_message_ids": "{";".join(context["evidence_message_ids"]) if context["evidence_message_ids"] != ["none"] else "none"}"
+}}
+```"""
+        return parse_llm_json(mock_response_text)
         
-    try:
-        genai.configure(api_key=GEMINI_API_KEY)
-        model = genai.GenerativeModel('gemini-1.5-flash', generation_config={"response_mime_type": "application/json"})
-        response = model.generate_content(prompt)
-        return json.loads(response.text)
-    except Exception as e:
-        print(f"LLM Error: {e}")
-        return {
-            "action": "digest",
-            "message_type": "unknown",
-            "reason": "LLM Fallback due to error.",
-            "confidence": 0.5,
-            "evidence_message_ids": "none"
-        }
+    import time
+    for attempt in range(5):
+        try:
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            response = client.models.generate_content(
+                model='gemini-3.5-flash-lite',
+                contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json")
+            )
+            return parse_llm_json(response.text)
+        except Exception as e:
+            if "429" in str(e) or "quota" in str(e).lower():
+                print(f"Rate limited. Sleeping 15s... (Attempt {attempt+1}/5)")
+                time.sleep(15)
+            else:
+                print(f"LLM Error: {e}")
+                return {
+                    "action": "digest",
+                    "message_type": "unknown",
+                    "reason": "LLM Fallback due to error.",
+                    "confidence": 0.5,
+                    "evidence_message_ids": "none"
+                }
+    return {
+        "action": "digest",
+        "message_type": "unknown",
+        "reason": "Rate limit exceeded after retries.",
+        "confidence": 0.5,
+        "evidence_message_ids": "none"
+    }
 
-def process_messages():
+def process_single_message(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db):
+    # Step 1 & 2: Resolve media and assemble context
+    context = assemble_context(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db)
+    
+    # Step 3: Apply Rule-Based Hard Filters
+    hard_filters = apply_hard_filters(context)
+    context["hard_filters"] = hard_filters
+    
+    # Check if we should short-circuit
+    if hard_filters["hard_action_override"]:
+        override = hard_filters["hard_action_override"]
+        final_row = {
+            "message_id": msg["message_id"],
+            "action": override["action"],
+            "message_type": override["message_type"],
+            "reason": override["reason"],
+            "confidence": override["confidence"],
+            "evidence_message_ids": ";".join(context["evidence_message_ids"])
+        }
+        return final_row, context
+        
+    # Step 4: LLM Reasoning Call
+    llm_decision = call_llm(context, message_history)
+    
+    # Step 5: Post-Processing & Validation
+    allowed_actions = {"notify", "digest", "mute"}
+    allowed_message_types = {"personal", "urgent", "event", "payment", "business_update", "promotion", "greeting", "forward", "spam", "scam", "unknown"}
+    
+    action = llm_decision.get("action", "digest")
+    if action not in allowed_actions:
+        action = "digest"
+        
+    message_type = llm_decision.get("message_type", "unknown")
+    if message_type not in allowed_message_types:
+        message_type = "unknown"
+    
+    final_row = {
+        "message_id": msg["message_id"],
+        "action": action,
+        "message_type": message_type,
+        "reason": llm_decision.get("reason", ""),
+        "confidence": llm_decision.get("confidence", 0.5),
+        "evidence_message_ids": llm_decision.get("evidence_message_ids", "none")
+    }
+    return final_row, context
+
+def load_datasets():
     profiles = build_user_profiles()
     message_history = load_csv("message_history.csv")
-    messages = load_csv("messages.csv")
+    
+    images_raw = load_csv("images.csv")
+    images_db = {img["image_id"]: img["file_path"] for img in images_raw}
+    
+    voice_raw = load_csv("voice_notes.csv")
+    voice_db = {vn["voice_note_id"]: vn["file_path"] for vn in voice_raw}
     
     business_accounts = {b["business_id"]: b for b in load_csv("business_accounts.csv")}
     user_business_raw = load_csv("user_business_history.csv")
     user_business = {(ub["user_id"], ub["business_id"]): ub for ub in user_business_raw}
     
+    return profiles, message_history, business_accounts, user_business, images_db, voice_db
+
+def process_messages():
+    profiles, message_history, business_accounts, user_business, images_db, voice_db = load_datasets()
+    messages = load_csv("messages.csv")
+    
+    output_path = os.path.join(DATASET_DIR, "output.csv")
+    existing_outputs = {}
+    failed_message_ids = set()
+    
+    if os.path.exists(output_path):
+        try:
+            with open(output_path, "r", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    existing_outputs[row["message_id"]] = row
+                    reason_lower = row.get("reason", "").lower()
+                    if "fallback" in reason_lower or "rate limit" in reason_lower:
+                        failed_message_ids.add(row["message_id"])
+            print(f"Loaded existing output.csv. Found {len(failed_message_ids)} failed messages to reprocess.")
+        except Exception as e:
+            print(f"Error reading output.csv: {e}")
+            existing_outputs = {}
+            failed_message_ids = set()
+
     print(f"Processing {len(messages)} messages...")
     
+    output_rows = []
+    
     for idx, msg in enumerate(messages):
-        # Step 1 & 2: Resolve media and assemble context
-        context = assemble_context(msg, profiles, message_history, business_accounts, user_business)
+        msg_id = msg["message_id"]
         
-        # Step 3: Apply Rule-Based Hard Filters
-        hard_filters = apply_hard_filters(context)
-        context["hard_filters"] = hard_filters
-        
-        # Check if we should short-circuit
-        if hard_filters["hard_action_override"]:
-            override = hard_filters["hard_action_override"]
-            final_row = {
-                "message_id": msg["message_id"],
-                "action": override["action"],
-                "message_type": override["message_type"],
-                "reason": override["reason"],
-                "confidence": override["confidence"],
-                "evidence_message_ids": ";".join(context["evidence_message_ids"])
-            }
-            # print(f"\n[SHORT-CIRCUIT] Sample Forced Mute for {msg['message_id']}:")
-            # print(json.dumps(final_row, indent=2))
+        # Skip successfully processed messages
+        if existing_outputs and msg_id in existing_outputs and msg_id not in failed_message_ids:
+            output_rows.append(existing_outputs[msg_id])
             continue
             
-        # Step 4: LLM Reasoning Call
-        llm_decision = call_llm(context, message_history)
+        final_row, context = process_single_message(msg, profiles, message_history, business_accounts, user_business, images_db, voice_db)
+        output_rows.append(final_row)
         
-        final_row = {
-            "message_id": msg["message_id"],
-            "action": llm_decision.get("action", "digest"),
-            "message_type": llm_decision.get("message_type", "unknown"),
-            "reason": llm_decision.get("reason", ""),
-            "confidence": llm_decision.get("confidence", 0.5),
-            "evidence_message_ids": llm_decision.get("evidence_message_ids", "none")
-        }
-        
-        if idx == 0:
+        if idx == 0 or (msg["media_id"] and getattr(process_messages, "printed_media", False) == False):
             print(f"\n[LLM PATH] Generated Prompt for {msg['message_id']}:")
             print("-" * 40)
             print(generate_llm_prompt(context, message_history))
             print("-" * 40)
-            print("\n[MOCKED] LLM DECISION:")
+            print("\n[LLM DECISION]:")
             print(json.dumps(final_row, indent=2))
-            break
+            if msg["media_id"]:
+                process_messages.printed_media = True
+
+    # Step 5: Post-Processing Final Output
+    with open(output_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["message_id", "action", "message_type", "reason", "confidence", "evidence_message_ids"])
+        writer.writeheader()
+        writer.writerows(output_rows)
+    print(f"\nSuccessfully processed {len(output_rows)} messages. Saved to output.csv.")
 
 if __name__ == "__main__":
     process_messages()
